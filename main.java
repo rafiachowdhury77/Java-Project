@@ -80,7 +80,7 @@ public class Main {
     private RingPanel ring;
 
 
-public Main() {
+ public Main() {
         focusTimer = new Timer(1000, e -> tickTimer());
         seedSampleTasks();
 
