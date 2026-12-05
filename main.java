@@ -146,3 +146,132 @@ public Main() {
         description.setFont(new Font("SansSerif", Font.PLAIN, 14));
         description.setForeground(theme.muted);
         description.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+   
+        String quote = QUOTES[new Random().nextInt(QUOTES.length)];
+        RoundedCard quoteBox = new RoundedCard(14, theme.accentSoft, theme.accentSoft);
+        quoteBox.setLayout(new BorderLayout());
+        quoteBox.setBorder(new EmptyBorder(10, 14, 10, 14));
+        quoteBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        quoteBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        quoteBox.add(label("“ " + quote + " ”", 13, Font.ITALIC, theme.accent), BorderLayout.CENTER);
+
+        JLabel intentionPrompt = label("Today's gentle goal (optional)", 12, Font.BOLD, theme.text);
+        intentionPrompt.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        final String hint = "e.g., Finish OOP notes & stay present";
+        JTextField intentionField = createPlaceholderInput(hint);
+        intentionField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        intentionField.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        RoundedButton enterBtn = primaryButton("Enter Study Space  →");
+        enterBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
+        enterBtn.setBorder(new EmptyBorder(11, 22, 11, 22));
+        enterBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        Runnable enterAction = () -> {
+            String typed = readInput(intentionField, hint);
+            if (!typed.isEmpty()) {
+                dailyIntention = typed;
+            }
+            updateIntentionLabel();
+            showCard(CARD_PLANNER);
+        };
+        enterBtn.addActionListener(e -> enterAction.run());
+        intentionField.addActionListener(e -> enterAction.run());
+
+         JLabel themeLabel = label("Choose a look", 12, Font.BOLD, theme.text);
+        themeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel picker = createThemePicker();
+        picker.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        hero.add(pill);
+        hero.add(Box.createVerticalStrut(14));
+        hero.add(title);
+        hero.add(Box.createVerticalStrut(10));
+        hero.add(description);
+        hero.add(Box.createVerticalStrut(16));
+        hero.add(quoteBox);
+        hero.add(Box.createVerticalStrut(20));
+        hero.add(intentionPrompt);
+        hero.add(Box.createVerticalStrut(7));
+        hero.add(intentionField);
+        hero.add(Box.createVerticalStrut(18));
+        hero.add(themeLabel);
+        hero.add(Box.createVerticalStrut(6));
+        hero.add(picker);
+        hero.add(Box.createVerticalStrut(22));
+        hero.add(enterBtn);
+
+        wrapper.add(hero);
+        return wrapper;
+    }
+
+     private JPanel createThemePicker() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        panel.setOpaque(false);
+        for (Theme t : Theme.values()) {
+            boolean selected = (t == theme);
+            RoundedButton b = selected ? primaryButton(t.label) : secondaryButton(t.label);
+            b.addActionListener(e -> applyTheme(t));
+            panel.add(b);
+        }
+        return panel;
+    }
+
+    private JPanel createPlannerScreen() {
+        JPanel root = new JPanel(new BorderLayout(20, 20));
+        root.setBackground(theme.bg);
+        root.setBorder(new EmptyBorder(24, 28, 24, 28));
+
+        root.add(createHeader(), BorderLayout.NORTH);
+
+        JPanel columns = new JPanel(new GridLayout(1, 2, 20, 0));
+        columns.setOpaque(false);
+        columns.add(createTasksCard());
+        columns.add(createTimerCard());
+        root.add(columns, BorderLayout.CENTER);
+        return root;
+    }
+
+     private JPanel createHeader() {
+        JPanel header = new JPanel(new BorderLayout(12, 6));
+        header.setOpaque(false);
+
+        JLabel title = label("Study Buddy", 26, Font.BOLD, theme.text);
+
+        intentionLabel = label("", 13, Font.PLAIN, theme.muted);
+        updateIntentionLabel();
+
+        JPanel titleGroup = new JPanel();
+        titleGroup.setLayout(new BoxLayout(titleGroup, BoxLayout.Y_AXIS));
+        titleGroup.setOpaque(false);
+        titleGroup.add(title);
+        titleGroup.add(Box.createVerticalStrut(2));
+        titleGroup.add(intentionLabel);
+
+        RoundedButton welcomeBackBtn = secondaryButton("← Welcome");
+        welcomeBackBtn.addActionListener(e -> showCard(CARD_WELCOME));
+
+        progressLabel = label("0 of 0 completed", 12, Font.BOLD, theme.text);
+        progressLabel.setAlignmentX(Component.RIGHT_ALIGNMENT);
+        progressBar = new BarPanel();
+        progressBar.setAlignmentX(Component.RIGHT_ALIGNMENT);
+
+        JPanel progressBox = new JPanel();
+        progressBox.setLayout(new BoxLayout(progressBox, BoxLayout.Y_AXIS));
+        progressBox.setOpaque(false);
+        progressBox.add(progressLabel);
+        progressBox.add(Box.createVerticalStrut(6));
+        progressBox.add(progressBar);
+
+        JPanel rightGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        rightGroup.setOpaque(false);
+        rightGroup.add(createThemePicker());
+        rightGroup.add(welcomeBackBtn);
+        rightGroup.add(progressBox);
+
+        header.add(titleGroup, BorderLayout.WEST);
+        header.add(rightGroup, BorderLayout.EAST);
+        return header;
+    }
