@@ -98,3 +98,51 @@ public Main() {
         tasks.add(new StudyTask("Structured Programming", "C language", 30));
         tasks.add(new StudyTask("Object Oriented Programming", "JAVA", 40));
     }
+ private void buildContent() {
+        mainContainer.removeAll();
+        mainContainer.setBackground(theme.bg);
+        mainContainer.add(createWelcomeScreen(), CARD_WELCOME);
+        mainContainer.add(createPlannerScreen(), CARD_PLANNER);
+        refreshTasks();
+        updateTimerLabel();
+        updateStats();
+        mainContainer.revalidate();
+        mainContainer.repaint();
+    }
+
+    private void applyTheme(Theme newTheme) {
+        theme = newTheme;
+        buildContent();
+        showCard(plannerShown ? CARD_PLANNER : CARD_WELCOME);
+    }
+
+    private void showCard(String name) {
+        plannerShown = name.equals(CARD_PLANNER);
+        cardLayout.show(mainContainer, name);
+    }
+ private JPanel createWelcomeScreen() {
+        JPanel wrapper = new JPanel(new GridBagLayout());
+        wrapper.setBackground(theme.bg);
+        wrapper.setBorder(new EmptyBorder(32, 32, 32, 32));
+
+        RoundedCard hero = new RoundedCard(28, theme.card, theme.border);
+        hero.setLayout(new BoxLayout(hero, BoxLayout.Y_AXIS));
+        hero.setBorder(new EmptyBorder(36, 44, 36, 44));
+        hero.setPreferredSize(new Dimension(600, 520));
+
+        RoundedCard pill = new RoundedCard(999, theme.goodSoft, theme.good);
+        pill.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        pill.setMaximumSize(new Dimension(200, 30));
+        pill.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel pillText = label("✦  Calm Study Space", 11, Font.BOLD, theme.good);
+        pill.add(pillText);
+
+        JLabel title = label("Welcome to Study Buddy", 32, Font.BOLD, theme.text);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel description = new JLabel("<html><body style='width: 460px'>"
+                + "A quiet place to map out today's subjects, run focused study timers, "
+                + "and celebrate small wins without clutter.</body></html>");
+        description.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        description.setForeground(theme.muted);
+        description.setAlignmentX(Component.LEFT_ALIGNMENT);
