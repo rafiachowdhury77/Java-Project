@@ -12,8 +12,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+
 public class Main {
-  final String label;
+
+    enum Theme {
+
+        PAPER   ("Paper",    0xF7F4EC, 0xFFFEFA, 0xFAF8F3, 0x1E293B, 0x64748B, 0x94A3B8,   0x4F46E5, 0x4338CA, 0xEEF2FF,   0xE6E1D6, 0x047857, 0xECFDF5, 0xFFFFFF),
+        MIDNIGHT("Midnight", 0x0F172A, 0x1E293B, 0x273449, 0xF1F5F9, 0x94A3B8, 0x64748B,   0x818CF8, 0xA5B4FC, 0x2E3A66,   0x334155, 0x6EE7B7, 0x064E3B, 0x0F172A),
+        FOREST  ("Forest",   0xEAF1E6, 0xF8FBF5, 0xF0F6EC, 0x1F3A2B, 0x5E7A68, 0x93A89B,   0x2F7D55, 0x256445, 0xDDEFE2,   0xCFE0D3, 0x2F7D55, 0xDDEFE2, 0xFFFFFF);
+
+        final String label;
         final Color bg, card, row, text, muted, placeholder, accent, accentHover,
                 accentSoft, border, good, goodSoft, onAccent;
 
@@ -36,7 +44,7 @@ public class Main {
         }
     }
 
-  private static final Color[] SUBJECT_COLORS = {
+    private static final Color[] SUBJECT_COLORS = {
             new Color(0xE11D48), new Color(0xF59E0B), new Color(0x10B981),
             new Color(0x0EA5E9), new Color(0x8B5CF6), new Color(0xEC4899)
     };
@@ -52,21 +60,26 @@ public class Main {
     private static final String CARD_WELCOME = "WELCOME";
     private static final String CARD_PLANNER = "PLANNER";
     private static final String FREE_BLOCK = "Free focus block";
- private Theme theme = Theme.PAPER;
+
+
+    private Theme theme = Theme.PAPER;
     private final List<StudyTask> tasks = new ArrayList<>();
     private StudyTask activeTask = null;
     private String dailyIntention = "";
     private boolean plannerShown = false;
+
+
     private int totalSeconds = 25 * 60;
     private int secondsLeft = 25 * 60;
     private boolean timerRunning = false;
     private boolean onBreak = false;
-    private boolean autoBreak = true;      
+    private boolean autoBreak = true;
     private int sessionsDone = 0;
     private int focusedMinutes = 0;
     private final Timer focusTimer;
 
-  private final JFrame frame = new JFrame("Study Buddy");
+
+    private final JFrame frame = new JFrame("Study Buddy");
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel mainContainer = new JPanel(cardLayout);
 
@@ -79,8 +92,7 @@ public class Main {
     private RoundedButton startPauseBtn;
     private RingPanel ring;
 
-
-public Main() {
+    public Main() {
         focusTimer = new Timer(1000, e -> tickTimer());
         seedSampleTasks();
 
@@ -94,11 +106,14 @@ public Main() {
         showCard(CARD_WELCOME);
         frame.setVisible(true);
     }
- private void seedSampleTasks() {
-        tasks.add(new StudyTask("Structured Programming", "C language", 30));
-        tasks.add(new StudyTask("Object Oriented Programming", "JAVA", 40));
+
+    private void seedSampleTasks() {
+        tasks.add(new StudyTask("Data Structure", "C++", 30));
+        tasks.add(new StudyTask("OOP", "Java Script", 40));
     }
- private void buildContent() {
+
+
+    private void buildContent() {
         mainContainer.removeAll();
         mainContainer.setBackground(theme.bg);
         mainContainer.add(createWelcomeScreen(), CARD_WELCOME);
@@ -120,7 +135,9 @@ public Main() {
         plannerShown = name.equals(CARD_PLANNER);
         cardLayout.show(mainContainer, name);
     }
- private JPanel createWelcomeScreen() {
+
+
+    private JPanel createWelcomeScreen() {
         JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setBackground(theme.bg);
         wrapper.setBorder(new EmptyBorder(32, 32, 32, 32));
@@ -147,7 +164,6 @@ public Main() {
         description.setForeground(theme.muted);
         description.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-   
         String quote = QUOTES[new Random().nextInt(QUOTES.length)];
         RoundedCard quoteBox = new RoundedCard(14, theme.accentSoft, theme.accentSoft);
         quoteBox.setLayout(new BorderLayout());
@@ -180,7 +196,7 @@ public Main() {
         enterBtn.addActionListener(e -> enterAction.run());
         intentionField.addActionListener(e -> enterAction.run());
 
-         JLabel themeLabel = label("Choose a look", 12, Font.BOLD, theme.text);
+        JLabel themeLabel = label("Choose a look", 12, Font.BOLD, theme.text);
         themeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         JPanel picker = createThemePicker();
         picker.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -207,7 +223,7 @@ public Main() {
         return wrapper;
     }
 
-     private JPanel createThemePicker() {
+    private JPanel createThemePicker() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         panel.setOpaque(false);
         for (Theme t : Theme.values()) {
@@ -234,7 +250,7 @@ public Main() {
         return root;
     }
 
-     private JPanel createHeader() {
+    private JPanel createHeader() {
         JPanel header = new JPanel(new BorderLayout(12, 6));
         header.setOpaque(false);
 
@@ -275,7 +291,8 @@ public Main() {
         header.add(rightGroup, BorderLayout.EAST);
         return header;
     }
- private JPanel createTasksCard() {
+
+    private JPanel createTasksCard() {
         RoundedCard card = new RoundedCard(22, theme.card, theme.border);
         card.setLayout(new BorderLayout(0, 14));
         card.setBorder(new EmptyBorder(22, 22, 22, 22));
@@ -364,7 +381,8 @@ public Main() {
         card.add(south, BorderLayout.SOUTH);
         return card;
     }
-private JPanel createTimerCard() {
+
+    private JPanel createTimerCard() {
         RoundedCard card = new RoundedCard(22, theme.card, theme.border);
         card.setLayout(new BorderLayout(0, 10));
         card.setBorder(new EmptyBorder(24, 24, 24, 24));
@@ -378,8 +396,7 @@ private JPanel createTimerCard() {
         top.add(Box.createVerticalStrut(2));
         top.add(hint);
 
-
-     activeTaskLabel = label(onBreak ? "Break time" : (activeTask != null ? taskTitle(activeTask) : FREE_BLOCK),
+        activeTaskLabel = label(onBreak ? "Break time" : (activeTask != null ? taskTitle(activeTask) : FREE_BLOCK),
                 14, Font.BOLD, theme.text);
         activeTaskLabel.setHorizontalAlignment(SwingConstants.CENTER);
         ring = new RingPanel();
@@ -389,7 +406,7 @@ private JPanel createTimerCard() {
         middle.add(activeTaskLabel, BorderLayout.NORTH);
         middle.add(ring, BorderLayout.CENTER);
 
-    
+
         statsLabel = label("", 12, Font.PLAIN, theme.muted);
         statsLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
@@ -447,7 +464,6 @@ private JPanel createTimerCard() {
         return card;
     }
 
-  
 
     private String startLabel() {
         return onBreak ? "Start Break" : "Start Focus";
@@ -472,7 +488,6 @@ private JPanel createTimerCard() {
         refreshTasks();
     }
 
-   
     private void setTimer(int minutes, String labelText, boolean isBreak) {
         focusTimer.stop();
         timerRunning = false;
@@ -506,7 +521,7 @@ private JPanel createTimerCard() {
         updateTimerLabel();
     }
 
-     private void tickTimer() {
+    private void tickTimer() {
         if (secondsLeft > 0) {
             secondsLeft--;
             updateTimerLabel();
@@ -535,9 +550,9 @@ private JPanel createTimerCard() {
         refreshTasks();
         JOptionPane.showMessageDialog(frame, message);
 
-       if (autoBreak) {
+        if (autoBreak) {
             setTimer(5, "Break time — stretch & breathe", true);
-            focusTimer.start();                 
+            focusTimer.start();
             timerRunning = true;
             startPauseBtn.setText("Pause");
         } else {
@@ -545,7 +560,8 @@ private JPanel createTimerCard() {
         }
     }
 
-    private void playCompletionChime() {
+
+private void playCompletionChime() {
         new Thread(() -> {
             try {
                 float sampleRate = 44100f;
@@ -572,10 +588,10 @@ private JPanel createTimerCard() {
             } catch (Exception ex) {
                 Toolkit.getDefaultToolkit().beep();
             }
-           }).start();
+        }).start();
     }
 
-      private void updateTimerLabel() {
+    private void updateTimerLabel() {
         if (ring != null) {
             ring.repaint();
         }
@@ -596,7 +612,8 @@ private JPanel createTimerCard() {
     }
 
 
- private void refreshTasks() {
+
+    private void refreshTasks() {
         if (taskListPanel == null) return;
         taskListPanel.removeAll();
         int completedCount = 0;
@@ -662,7 +679,7 @@ private JPanel createTimerCard() {
         textCol.add(Box.createVerticalStrut(2));
         textCol.add(topicLabel);
 
-     RoundedButton focusBtn = isSelected ? primaryButton("Active") : secondaryButton("Focus");
+        RoundedButton focusBtn = isSelected ? primaryButton("Active") : secondaryButton("Focus");
         focusBtn.addActionListener(e -> selectTaskForFocus(task));
 
         JButton deleteBtn = new JButton("✕");
@@ -700,6 +717,7 @@ private JPanel createTimerCard() {
         return l;
     }
 
+
     private String esc(String s) {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
@@ -714,51 +732,3 @@ private JPanel createTimerCard() {
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(theme.border, 1, true),
                 new EmptyBorder(6, 10, 6, 10)));
-
-        field.addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                if (field.getText().equals(placeholder) && field.getForeground().equals(theme.placeholder)) {
-                    field.setText("");
-                    field.setForeground(theme.text);
-                }
-            }
-
-            @Override
-            public void focusLost(FocusEvent e) {
-                if (field.getText().trim().isEmpty()) {
-                    resetPlaceholder(field, placeholder);
-                }
-            }
-        });
-        return field;
-    }
-
-    private void resetPlaceholder(JTextField field, String placeholder) {
-        field.setText(placeholder);
-        field.setForeground(theme.placeholder);
-    }
-
-    private String readInput(JTextField field, String placeholder) {
-        String text = field.getText().trim();
-        if (text.equals(placeholder) && field.getForeground().equals(theme.placeholder)) {
-            return "";
-        }
-        return text;
-    }
-
-    private RoundedButton primaryButton(String text) {
-        RoundedButton b = new RoundedButton(text, theme.accent, theme.accentHover, theme.onAccent, null);
-        b.setFont(new Font("SansSerif", Font.BOLD, 13));
-        b.setBorder(new EmptyBorder(8, 16, 8, 16));
-        return b;
-    }
-
-    private RoundedButton secondaryButton(String text) {
-        RoundedButton b = new RoundedButton(text, theme.row, theme.accentSoft, theme.text, theme.border);
-        b.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        b.setBorder(new EmptyBorder(7, 12, 7, 12));
-        return b;
-    }
-
-  
