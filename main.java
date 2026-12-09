@@ -275,3 +275,107 @@ public Main() {
         header.add(rightGroup, BorderLayout.EAST);
         return header;
     }
+ private JPanel createTasksCard() {
+        RoundedCard card = new RoundedCard(22, theme.card, theme.border);
+        card.setLayout(new BorderLayout(0, 14));
+        card.setBorder(new EmptyBorder(22, 22, 22, 22));
+
+        JLabel heading = label("Today's Study Plan", 18, Font.BOLD, theme.text);
+        JLabel guide = label("Add Subject, Topic, and Mins — click Focus to start its timer.",
+                12, Font.PLAIN, theme.muted);
+
+        JTextField subjectField = createPlaceholderInput("Subject");
+        JTextField topicField = createPlaceholderInput("Topic to study");
+        JTextField minutesField = createPlaceholderInput("Mins");
+        subjectField.setPreferredSize(new Dimension(105, 36));
+        topicField.setPreferredSize(new Dimension(140, 36));
+        minutesField.setPreferredSize(new Dimension(56, 36));
+
+        RoundedButton addBtn = primaryButton("+ Add");
+
+        JPanel inputRow = new JPanel(new BorderLayout(8, 0));
+        inputRow.setOpaque(false);
+        inputRow.add(subjectField, BorderLayout.WEST);
+        inputRow.add(topicField, BorderLayout.CENTER);
+        JPanel rightControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        rightControls.setOpaque(false);
+        rightControls.add(minutesField);
+        rightControls.add(addBtn);
+        inputRow.add(rightControls, BorderLayout.EAST);
+
+        Runnable addAction = () -> {
+            String subject = readInput(subjectField, "Subject");
+            String topic = readInput(topicField, "Topic to study");
+            String rawMins = readInput(minutesField, "Mins");
+
+            if (subject.isEmpty() || topic.isEmpty()) {
+                JOptionPane.showMessageDialog(card, "Please enter both a Subject and a Topic.");
+                return;
+            }
+            int mins = 25;
+            if (!rawMins.isEmpty()) {
+                try {
+                    mins = Math.max(1, Integer.parseInt(rawMins));
+                } catch (NumberFormatException ignored) {
+                    mins = 25;
+                }
+            }
+            tasks.add(new StudyTask(subject, topic, mins));
+            resetPlaceholder(topicField, "Topic to study");
+            resetPlaceholder(minutesField, "Mins");
+            refreshTasks();
+        };
+        addBtn.addActionListener(e -> addAction.run());
+        topicField.addActionListener(e -> addAction.run());
+        minutesField.addActionListener(e -> addAction.run());
+
+        taskListPanel = new JPanel();
+        taskListPanel.setLayout(new BoxLayout(taskListPanel, BoxLayout.Y_AXIS));
+        taskListPanel.setBackground(theme.card);
+
+        JScrollPane scrollPane = new JScrollPane(taskListPanel);
+        scrollPane.setBorder(null);
+        scrollPane.getViewport().setBackground(theme.card);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(14);
+
+        JPanel northSection = new JPanel();
+        northSection.setLayout(new BoxLayout(northSection, BoxLayout.Y_AXIS));
+        northSection.setOpaque(false);
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        guide.setAlignmentX(Component.LEFT_ALIGNMENT);
+        inputRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        northSection.add(heading);
+        northSection.add(Box.createVerticalStrut(3));
+        northSection.add(guide);
+        northSection.add(Box.createVerticalStrut(12));
+        northSection.add(inputRow);
+
+        RoundedButton clearBtn = secondaryButton("Clear completed");
+        clearBtn.addActionListener(e -> {
+            tasks.removeIf(StudyTask::isCompleted);
+            refreshTasks();
+        });
+        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        south.setOpaque(false);
+        south.add(clearBtn);
+
+        card.add(northSection, BorderLayout.NORTH);
+        card.add(scrollPane, BorderLayout.CENTER);
+        card.add(south, BorderLayout.SOUTH);
+        return card;
+    }
+private JPanel createTimerCard() {
+        RoundedCard card = new RoundedCard(22, theme.card, theme.border);
+        card.setLayout(new BorderLayout(0, 10));
+        card.setBorder(new EmptyBorder(24, 24, 24, 24));
+
+        JLabel heading = label("Focus Session", 18, Font.BOLD, theme.text);
+        JLabel hint = label("Click Focus on a task or pick a preset block", 13, Font.PLAIN, theme.muted);
+        JPanel top = new JPanel();
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        top.setOpaque(false);
+        top.add(heading);
+        top.add(Box.createVerticalStrut(2));
+        top.add(hint);
+  
+  
