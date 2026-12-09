@@ -377,5 +377,388 @@ private JPanel createTimerCard() {
         top.add(heading);
         top.add(Box.createVerticalStrut(2));
         top.add(hint);
+
+
+     activeTaskLabel = label(onBreak ? "Break time" : (activeTask != null ? taskTitle(activeTask) : FREE_BLOCK),
+                14, Font.BOLD, theme.text);
+        activeTaskLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        ring = new RingPanel();
+
+        JPanel middle = new JPanel(new BorderLayout());
+        middle.setOpaque(false);
+        middle.add(activeTaskLabel, BorderLayout.NORTH);
+        middle.add(ring, BorderLayout.CENTER);
+
+    
+        statsLabel = label("", 12, Font.PLAIN, theme.muted);
+        statsLabel.setHorizontalAlignment(SwingConstants.CENTER);
+
+        startPauseBtn = primaryButton(timerRunning ? "Pause" : startLabel());
+        startPauseBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
+        startPauseBtn.setBorder(new EmptyBorder(10, 26, 10, 26));
+        RoundedButton resetBtn = secondaryButton("Reset");
+        RoundedButton set25Btn = secondaryButton("25m focus");
+        RoundedButton set50Btn = secondaryButton("50m focus");
+        RoundedButton breakBtn = secondaryButton("5m break");
+
+        startPauseBtn.addActionListener(e -> toggleTimer());
+        resetBtn.addActionListener(e -> resetTimer());
+        set25Btn.addActionListener(e -> setTimer(25, "25m focus block", false));
+        set50Btn.addActionListener(e -> setTimer(50, "50m focus block", false));
+        breakBtn.addActionListener(e -> setTimer(5, "Break time — stretch & breathe", true));
+
+        JCheckBox autoBreakBox = new JCheckBox("Auto 5-min break after focus (Pomodoro)", autoBreak);
+        autoBreakBox.setOpaque(false);
+        autoBreakBox.setForeground(theme.muted);
+        autoBreakBox.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        autoBreakBox.setFocusPainted(false);
+        autoBreakBox.addActionListener(e -> autoBreak = autoBreakBox.isSelected());
+
+        JPanel row1 = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        row1.setOpaque(false);
+        row1.add(startPauseBtn);
+        row1.add(resetBtn);
+
+        JPanel row2 = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+        row2.setOpaque(false);
+        row2.add(set25Btn);
+        row2.add(set50Btn);
+        row2.add(breakBtn);
+
+        JPanel row3 = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        row3.setOpaque(false);
+        row3.add(autoBreakBox);
+
+        JPanel bottom = new JPanel();
+        bottom.setLayout(new BoxLayout(bottom, BoxLayout.Y_AXIS));
+        bottom.setOpaque(false);
+        statsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        bottom.add(statsLabel);
+        bottom.add(Box.createVerticalStrut(10));
+        bottom.add(row1);
+        bottom.add(Box.createVerticalStrut(8));
+        bottom.add(row2);
+        bottom.add(Box.createVerticalStrut(4));
+        bottom.add(row3);
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(middle, BorderLayout.CENTER);
+        card.add(bottom, BorderLayout.SOUTH);
+        return card;
+    }
+
   
+
+    private String startLabel() {
+        return onBreak ? "Start Break" : "Start Focus";
+    }
+
+    private String taskTitle(StudyTask t) {
+        return t.getSubject() + " — " + t.getTopic();
+    }
+
+    private void selectTaskForFocus(StudyTask task) {
+        focusTimer.stop();
+        onBreak = false;
+        activeTask = task;
+        totalSeconds = task.getPlannedMinutes() * 60;
+        secondsLeft = totalSeconds;
+        activeTaskLabel.setText(taskTitle(task));
+        updateTimerLabel();
+
+        focusTimer.start();
+        timerRunning = true;
+        startPauseBtn.setText("Pause");
+        refreshTasks();
+    }
+
+   
+    private void setTimer(int minutes, String labelText, boolean isBreak) {
+        focusTimer.stop();
+        timerRunning = false;
+        onBreak = isBreak;
+        activeTask = null;
+        totalSeconds = minutes * 60;
+        secondsLeft = totalSeconds;
+        activeTaskLabel.setText(labelText);
+        startPauseBtn.setText(startLabel());
+        updateTimerLabel();
+        refreshTasks();
+    }
+
+    private void toggleTimer() {
+        if (timerRunning) {
+            focusTimer.stop();
+            timerRunning = false;
+            startPauseBtn.setText("Resume");
+        } else {
+            focusTimer.start();
+            timerRunning = true;
+            startPauseBtn.setText("Pause");
+        }
+    }
+
+    private void resetTimer() {
+        focusTimer.stop();
+        timerRunning = false;
+        secondsLeft = totalSeconds;
+        startPauseBtn.setText(startLabel());
+        updateTimerLabel();
+    }
+
+     private void tickTimer() {
+        if (secondsLeft > 0) {
+            secondsLeft--;
+            updateTimerLabel();
+            return;
+        }
+
+        focusTimer.stop();
+        timerRunning = false;
+        playCompletionChime();
+
+        if (onBreak) {
+            JOptionPane.showMessageDialog(frame, "Break over! Ready for another block?");
+            setTimer(25, FREE_BLOCK, false);
+            return;
+        }
+
+        sessionsDone++;
+        focusedMinutes += totalSeconds / 60;
+
+        String message = "Focus block complete! Nice work.";
+        if (activeTask != null) {
+            activeTask.setCompleted(true);
+            message = "Finished " + activeTask.getSubject() + " (" + activeTask.getTopic() + ")! Task marked complete.";
+        }
+        updateStats();
+        refreshTasks();
+        JOptionPane.showMessageDialog(frame, message);
+
+       if (autoBreak) {
+            setTimer(5, "Break time — stretch & breathe", true);
+            focusTimer.start();                 
+            timerRunning = true;
+            startPauseBtn.setText("Pause");
+        } else {
+            setTimer(25, FREE_BLOCK, false);
+        }
+    }
+
+    private void playCompletionChime() {
+        new Thread(() -> {
+            try {
+                float sampleRate = 44100f;
+                AudioFormat format = new AudioFormat(sampleRate, 8, 1, true, false);
+                SourceDataLine line = AudioSystem.getSourceDataLine(format);
+                line.open(format);
+                line.start();
+
+                double[] notes = {523.25, 659.25, 783.99};
+                int noteDurationMs = 220;
+                for (double freq : notes) {
+                    int samples = (int) ((noteDurationMs / 1000.0) * sampleRate);
+                    byte[] buffer = new byte[samples];
+                    for (int i = 0; i < samples; i++) {
+                        double angle = 2.0 * Math.PI * i * freq / sampleRate;
+                        double envelope = 1.0 - ((double) i / samples);
+                        buffer[i] = (byte) (Math.sin(angle) * 70.0 * envelope);
+                    }
+                    line.write(buffer, 0, buffer.length);
+                }
+                line.drain();
+                line.stop();
+                line.close();
+            } catch (Exception ex) {
+                Toolkit.getDefaultToolkit().beep();
+            }
+           }).start();
+    }
+
+      private void updateTimerLabel() {
+        if (ring != null) {
+            ring.repaint();
+        }
+    }
+
+    private void updateStats() {
+        if (statsLabel != null) {
+            statsLabel.setText("Sessions done: " + sessionsDone + "   ·   Focused: " + focusedMinutes + " min");
+        }
+    }
+
+    private void updateIntentionLabel() {
+        if (intentionLabel != null) {
+            intentionLabel.setText(dailyIntention.isEmpty()
+                    ? "One focused block at a time."
+                    : "Goal: " + dailyIntention);
+        }
+    }
+
+
+ private void refreshTasks() {
+        if (taskListPanel == null) return;
+        taskListPanel.removeAll();
+        int completedCount = 0;
+
+        if (tasks.isEmpty()) {
+            JLabel empty = label("Nothing planned yet — add your first topic above ✨", 13, Font.ITALIC, theme.muted);
+            empty.setBorder(new EmptyBorder(24, 4, 0, 0));
+            empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+            taskListPanel.add(empty);
+        }
+
+        for (StudyTask task : tasks) {
+            if (task.isCompleted()) completedCount++;
+            JPanel row = createTaskRow(task);
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            taskListPanel.add(row);
+            taskListPanel.add(Box.createVerticalStrut(10));
+        }
+        taskListPanel.add(Box.createVerticalGlue());
+
+        int total = tasks.size();
+        progressLabel.setText(completedCount + " of " + total + " completed");
+        progressBar.setPercent(total == 0 ? 0 : (completedCount * 100) / total);
+
+        taskListPanel.revalidate();
+        taskListPanel.repaint();
+    }
+
+    private JPanel createTaskRow(StudyTask task) {
+        boolean isSelected = (task == activeTask);
+        Color rowBg = isSelected ? theme.accentSoft : theme.row;
+        Color rowBorder = isSelected ? theme.accent : theme.border;
+
+        RoundedCard row = new RoundedCard(16, rowBg, rowBorder);
+        row.setLayout(new BorderLayout(10, 0));
+        row.setBorder(new EmptyBorder(10, 12, 10, 12));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+
+        JCheckBox checkBox = new JCheckBox();
+        checkBox.setSelected(task.isCompleted());
+        checkBox.setOpaque(false);
+        checkBox.addActionListener(e -> {
+            task.setCompleted(checkBox.isSelected());
+            refreshTasks();
+        });
+
+        Color subjectColor = SUBJECT_COLORS[Math.abs(task.getSubject().toLowerCase().hashCode()) % SUBJECT_COLORS.length];
+        JLabel subjectBadge = label("●  " + task.getSubject().toUpperCase(), 10, Font.BOLD, subjectColor);
+
+        String topicText = esc(task.getTopic()) + "  ·  " + task.getPlannedMinutes() + " min";
+        JLabel topicLabel = new JLabel(task.isCompleted()
+                ? "<html><s>" + topicText + "</s></html>"
+                : "<html>" + topicText + "</html>");
+        topicLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        topicLabel.setForeground(task.isCompleted() ? theme.muted : theme.text);
+
+        JPanel textCol = new JPanel();
+        textCol.setLayout(new BoxLayout(textCol, BoxLayout.Y_AXIS));
+        textCol.setOpaque(false);
+        subjectBadge.setAlignmentX(Component.LEFT_ALIGNMENT);
+        topicLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        textCol.add(subjectBadge);
+        textCol.add(Box.createVerticalStrut(2));
+        textCol.add(topicLabel);
+
+     RoundedButton focusBtn = isSelected ? primaryButton("Active") : secondaryButton("Focus");
+        focusBtn.addActionListener(e -> selectTaskForFocus(task));
+
+        JButton deleteBtn = new JButton("✕");
+        deleteBtn.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        deleteBtn.setForeground(theme.muted);
+        deleteBtn.setContentAreaFilled(false);
+        deleteBtn.setBorderPainted(false);
+        deleteBtn.setFocusPainted(false);
+        deleteBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        deleteBtn.addActionListener(e -> {
+            if (activeTask == task) {
+                activeTask = null;
+                activeTaskLabel.setText(FREE_BLOCK);
+            }
+            tasks.remove(task);
+            refreshTasks();
+        });
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        actions.setOpaque(false);
+        actions.add(focusBtn);
+        actions.add(deleteBtn);
+
+        row.add(checkBox, BorderLayout.WEST);
+        row.add(textCol, BorderLayout.CENTER);
+        row.add(actions, BorderLayout.EAST);
+        return row;
+    }
+
+
+    private JLabel label(String text, int size, int style, Color color) {
+        JLabel l = new JLabel(text);
+        l.setFont(new Font("SansSerif", style, size));
+        l.setForeground(color);
+        return l;
+    }
+
+    private String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private JTextField createPlaceholderInput(String placeholder) {
+        JTextField field = new JTextField(placeholder);
+        field.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        field.setForeground(theme.placeholder);
+        field.setBackground(theme.row);
+        field.setCaretColor(theme.text);
+        field.setToolTipText(placeholder);
+        field.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(theme.border, 1, true),
+                new EmptyBorder(6, 10, 6, 10)));
+
+        field.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                if (field.getText().equals(placeholder) && field.getForeground().equals(theme.placeholder)) {
+                    field.setText("");
+                    field.setForeground(theme.text);
+                }
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (field.getText().trim().isEmpty()) {
+                    resetPlaceholder(field, placeholder);
+                }
+            }
+        });
+        return field;
+    }
+
+    private void resetPlaceholder(JTextField field, String placeholder) {
+        field.setText(placeholder);
+        field.setForeground(theme.placeholder);
+    }
+
+    private String readInput(JTextField field, String placeholder) {
+        String text = field.getText().trim();
+        if (text.equals(placeholder) && field.getForeground().equals(theme.placeholder)) {
+            return "";
+        }
+        return text;
+    }
+
+    private RoundedButton primaryButton(String text) {
+        RoundedButton b = new RoundedButton(text, theme.accent, theme.accentHover, theme.onAccent, null);
+        b.setFont(new Font("SansSerif", Font.BOLD, 13));
+        b.setBorder(new EmptyBorder(8, 16, 8, 16));
+        return b;
+    }
+
+    private RoundedButton secondaryButton(String text) {
+        RoundedButton b = new RoundedButton(text, theme.row, theme.accentSoft, theme.text, theme.border);
+        b.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        b.setBorder(new EmptyBorder(7, 12, 7, 12));
+        return b;
+    }
+
   
