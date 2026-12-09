@@ -732,3 +732,207 @@ private void playCompletionChime() {
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(theme.border, 1, true),
                 new EmptyBorder(6, 10, 6, 10)));
+        field.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                if (field.getText().equals(placeholder) && field.getForeground().equals(theme.placeholder)) {
+                    field.setText("");
+                    field.setForeground(theme.text);
+                }
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (field.getText().trim().isEmpty()) {
+                    resetPlaceholder(field, placeholder);
+                }
+            }
+        });
+        return field;
+    }
+
+    private void resetPlaceholder(JTextField field, String placeholder) {
+        field.setText(placeholder);
+        field.setForeground(theme.placeholder);
+    }
+
+    private String readInput(JTextField field, String placeholder) {
+        String text = field.getText().trim();
+        if (text.equals(placeholder) && field.getForeground().equals(theme.placeholder)) {
+            return "";
+        }
+        return text;
+    }
+
+    private RoundedButton primaryButton(String text) {
+        RoundedButton b = new RoundedButton(text, theme.accent, theme.accentHover, theme.onAccent, null);
+        b.setFont(new Font("SansSerif", Font.BOLD, 13));
+        b.setBorder(new EmptyBorder(8, 16, 8, 16));
+        return b;
+    }
+
+    private RoundedButton secondaryButton(String text) {
+        RoundedButton b = new RoundedButton(text, theme.row, theme.accentSoft, theme.text, theme.border);
+        b.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        b.setBorder(new EmptyBorder(7, 12, 7, 12));
+        return b;
+    }
+
+
+    private static class RoundedButton extends JButton {
+        private final Color fill, hover, outline;
+
+        RoundedButton(String text, Color fill, Color hover, Color textColor, Color outline) {
+            super(text);
+            this.fill = fill;
+            this.hover = hover;
+            this.outline = outline;
+            setForeground(textColor);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(getModel().isRollover() ? hover : fill);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+            if (outline != null) {
+                g2.setColor(outline);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+            }
+            g2.dispose();
+            super.paintComponent(g);   // draws the text on top
+        }
+    }
+
+    private static class RoundedCard extends JPanel {
+        private final int radius;
+        private final Color fillColor;
+        private final Color borderColor;
+
+        RoundedCard(int radius, Color fillColor, Color borderColor) {
+            this.radius = radius;
+            this.fillColor = fillColor;
+            this.borderColor = borderColor;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Shape shape = new RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 1f, getHeight() - 1f, radius, radius);
+            g2.setColor(fillColor);
+            g2.fill(shape);
+            g2.setColor(borderColor);
+            g2.draw(shape);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    private class BarPanel extends JPanel {
+        private int percent = 0;
+
+        BarPanel() {
+            setOpaque(false);
+            setPreferredSize(new Dimension(180, 10));
+            setMaximumSize(new Dimension(180, 10));
+        }
+
+        void setPercent(int p) {
+            percent = p;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight();
+            g2.setColor(theme.border);
+            g2.fillRoundRect(0, 0, w, h, h, h);
+            if (percent > 0) {
+                g2.setColor(theme.good);
+                g2.fillRoundRect(0, 0, Math.max(h, w * percent / 100), h, h, h);
+            }
+            g2.dispose();
+        }
+    }
+
+    private class RingPanel extends JPanel {
+        RingPanel() {
+            setOpaque(false);
+            setPreferredSize(new Dimension(260, 260));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+            int size = Math.min(getWidth(), getHeight()) - 40;
+            int x = (getWidth() - size) / 2;
+            int y = (getHeight() - size) / 2;
+
+            g2.setStroke(new BasicStroke(14f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+
+
+            g2.setColor(theme.border);
+            g2.drawOval(x, y, size, size);
+
+
+            double fraction = totalSeconds == 0 ? 0 : (double) secondsLeft / totalSeconds;
+            g2.setColor(onBreak ? theme.good : theme.accent);
+            g2.draw(new Arc2D.Double(x, y, size, size, 90, -360 * fraction, Arc2D.OPEN));
+
+
+            String time = String.format("%02d:%02d", secondsLeft / 60, secondsLeft % 60);
+            g2.setFont(new Font("Monospaced", Font.BOLD, 46));
+            FontMetrics fm = g2.getFontMetrics();
+            g2.setColor(onBreak ? theme.good : theme.accent);
+            g2.drawString(time, (getWidth() - fm.stringWidth(time)) / 2, getHeight() / 2 + fm.getAscent() / 3);
+
+
+            String caption = onBreak ? "BREAK" : (timerRunning ? "FOCUSING" : "READY");
+            g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+            fm = g2.getFontMetrics();
+            g2.setColor(theme.muted);
+            g2.drawString(caption, (getWidth() - fm.stringWidth(caption)) / 2, getHeight() / 2 + 40);
+
+            g2.dispose();
+        }
+    }
+
+
+    private static class StudyTask {
+        private final String subject;
+        private final String topic;
+        private final int plannedMinutes;
+        private boolean completed;
+
+        StudyTask(String subject, String topic, int plannedMinutes) {
+            this.subject = subject;
+            this.topic = topic;
+            this.plannedMinutes = plannedMinutes;
+        }
+
+        String getSubject() { return subject; }
+        String getTopic() { return topic; }
+        int getPlannedMinutes() { return plannedMinutes; }
+        boolean isCompleted() { return completed; }
+        void setCompleted(boolean completed) { this.completed = completed; }
+    }
+
+    public static void main(String[] args) {
+        System.setProperty("awt.useSystemAAFontSettings", "on");
+        System.setProperty("swing.aatext", "true");
+        SwingUtilities.invokeLater(Main::new);
+    }
+}
